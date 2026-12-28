@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>熊本熊清冰箱料理助手</title>
+  <script charset="utf-8" src="https://line-scdn.net"></script>
+  <style>
+    :root { --kuma-black: #1E1E1E; --kuma-red: #E60012; --kuma-bg: #F7F5F0; --kuma-card: #FFFFFF; --kuma-border: #2B2B2B; --line-green: #06C755; }
+    * { box-sizing: border-box; font-family: "Hiragino Maru Gothic ProN", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; padding: 16px; background-color: var(--kuma-bg); background-image: radial-gradient(#E5E0D8 1px, transparent 1px); background-size: 16px 16px; color: var(--kuma-black); padding-bottom: 80px; }
+    .app-header { background: var(--kuma-black); color: #FFF; padding: 16px 20px; border-radius: 20px; margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 0 var(--kuma-red); }
+    .app-title { font-size: 1.35rem; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 10px; }
+    .kuma-cheeks { display: flex; gap: 6px; }
+    .cheek-dot { width: 14px; height: 14px; background-color: var(--kuma-red); border-radius: 50%; display: inline-block; }
+    h2 { font-size: 1.05rem; margin: 0 0 12px 0; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+    h2::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--kuma-red); }
+    .card { background: var(--kuma-card); border: 2px solid var(--kuma-border); border-radius: 18px; padding: 16px; margin-bottom: 18px; box-shadow: 0 4px 0 rgba(30,30,30,0.12); }
+    .cat-label { font-size: 0.85rem; font-weight: 700; color: #555; margin: 12px 0 6px 0; }
+    .cat-label:first-of-type { margin-top: 0; }
+    .tag-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tag { padding: 7px 14px; border-radius: 20px; border: 1.5px solid var(--kuma-border); background: #FFF; color: var(--kuma-black); font-size: 0.9rem; font-weight: 600; cursor: pointer; user-select: none; }
+    .tag.active { background: var(--kuma-black); color: #FFF; border-color: var(--kuma-black); box-shadow: 0 2px 0 var(--kuma-red); }
+    .custom-input-row { display: flex; gap: 8px; margin-top: 14px; }
+    .custom-input-row input { flex: 1; padding: 10px 12px; border: 2px solid var(--kuma-border); border-radius: 12px; font-size: 0.95rem; outline: none; }
+    .custom-input-row button { padding: 0 18px; background: var(--kuma-red); color: #FFF; border: 2px solid var(--kuma-border); border-radius: 12px; font-size: 0.95rem; font-weight: 700; cursor: pointer; }
+    .filter-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+    .filter-btn { padding: 7px 13px; border-radius: 12px; border: 1.5px solid var(--kuma-border); background: #FFF; color: var(--kuma-black); font-size: 0.85rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+    .filter-btn.active { background: var(--kuma-red); color: #FFF; border-color: var(--kuma-red); }
+    .section-title { font-size: 1.1rem; font-weight: 800; margin: 8px 0 12px 4px; }
+    .recipe-card { border: 2px solid var(--kuma-border); border-top: 6px solid var(--kuma-red); }
+    .recipe-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .recipe-title { font-size: 1.2rem; font-weight: 800; margin: 0; }
+    .match-badge { font-size: 0.8rem; padding: 4px 10px; border-radius: 20px; font-weight: 800; }
+    .match-perfect { background: var(--kuma-red); color: #FFF; }
+    .match-partial { background: #EFECE6; color: var(--kuma-black); border: 1px solid #CCC; }
+    .recipe-tags { font-size: 0.8rem; font-weight: 700; color: var(--kuma-red); margin-bottom: 8px; }
+    .ingredients-list { font-size: 0.92rem; margin: 8px 0; line-height: 1.6; padding: 8px 10px; background: #FAFAFA; border-radius: 10px; }
+    .ing-have { color: #1E8449; font-weight: 700; }
+    .ing-miss { color: var(--kuma-red); font-weight: 700; text-decoration: underline; }
+    .steps { font-size: 0.92rem; color: #333; background: var(--kuma-bg); padding: 12px; border-radius: 12px; margin-top: 10px; line-height: 1.65; }
+    .share-btn { width: 100%; margin-top: 14px; padding: 12px; background: var(--line-green); color: #FFF; border: 2px solid var(--kuma-border); border-radius: 12px; font-size: 0.95rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 3px 0 rgba(0,0,0,0.15); }
+    .empty-state { text-align: center; color: #666; background: #FFF; border: 2px dashed #CCC; border-radius: 16px; padding: 28px 16px; font-size: 0.95rem; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <h1 class="app-title">🐻 清冰箱料理助手</h1>
+    <div class="kuma-cheeks"><span class="cheek-dot"></span><span class="cheek-dot"></span></div>
+  </header>
+
+  <div class="card">
+    <h2>1. 冰箱裡有哪些食材？（點擊選擇）</h2>
+    <div class="cat-label">🥩 肉類 / 海鮮</div>
+    <div class="tag-group" id="cat-meat"></div>
+    <div class="cat-label">🥚 蛋 / 豆製品</div>
+    <div class="tag-group" id="cat-egg"></div>
+    <div class="cat-label">🥬 蔬菜 / 菇類</div>
+    <div class="tag-group" id="cat-veg"></div>
+    <div class="cat-label">🧂 常備辛香料（預設勾選）</div>
+    <div class="tag-group" id="cat-spice"></div>
+    <div class="custom-input-row">
+      <input type="text" id="custom-ing-input" placeholder="輸入其他食材（如：玉米、起司）" onkeypress="if(event.key==='Enter') addCustomIngredient()">
+      <button onclick="addCustomIngredient()">加入</button>
+    </div>
+    <div class="tag-group" id="cat-custom" style="margin-top: 10px;"></div>
+  </div>
+
+  <div class="card">
+    <h2>2. 料理偏好（可複選）</h2>
+    <div class="filter-row" id="filter-group">
+      <div class="filter-btn" data-tag="15分鐘快手" onclick="toggleFilter(this)">⚡ 15分鐘快手</div>
+      <div class="filter-btn" data-tag="電鍋/氣炸鍋" onclick="toggleFilter(this)">🥘 電鍋/氣炸鍋</div>
+      <div class="filter-btn" data-tag="下飯神器" onclick="toggleFilter(this)">🍚 下飯神器</div>
+      <div class="filter-btn" data-tag="清爽低卡" onclick="toggleFilter(this)">🥗 清爽低卡</div>
+    </div>
+  </div>
+
+  <div class="section-title">🍳 推薦料理（依食材吻合度排序）</div>
+  <div id="recipe-results"></div>
+
+  <script>
+    var INGREDIENTS_DATA = {
+      meat: ["雞胸肉", "雞腿肉", "豬五花", "豬肉絲", "絞肉", "培根", "香腸", "蝦仁", "鯛魚片", "鮪魚罐頭"],
+      egg: ["雞蛋", "嫩豆腐", "板豆腐", "豆干", "豆皮"],
+      veg: ["高麗菜", "青江菜", "空心菜", "洋蔥", "番茄", "馬鈴薯", "紅蘿蔔", "金針菇", "杏鮑菇", "小黃瓜"],
+      spice: ["蒜頭", "青蔥", "薑", "辣椒"]
+    };
+
+    var RECIPES_DB = [
+      { title: "番茄炒蛋", ingredients: ["雞蛋", "番茄", "青蔥", "蒜頭"], tags: ["15分鐘快手", "清爽低卡"], steps: "1. 雞蛋打散加少許鹽，番茄切塊。\n2. 熱油鍋先將蛋炒至半熟盛起。\n3. 爆香蒜末與番茄炒出茄紅素，加少許水與番茄醬煮軟，倒回雞蛋拌炒並撒上蔥花即可。" },
+      { title: "洋蔥炒豬肉絲", ingredients: ["豬肉絲", "洋蔥", "蒜頭", "青蔥"], tags: ["15分鐘快手", "下飯神器"], steps: "1. 豬肉絲用醬油、米酒、太白粉抓醃 10 分鐘；洋蔥切絲。\n2. 熱鍋爆香蒜頭，下肉絲炒至變色盛起。\n3. 炒軟洋蔥後倒回肉絲，加醬油膏與黑胡椒快炒均勻即可。" },
+      { title: "金針菇培根捲", ingredients: ["培根", "金針菇"], tags: ["15分鐘快手", "電鍋/氣炸鍋"], steps: "1. 金針菇去尾洗淨分成小撮，用培根片捲起，收口朝下。\n2. 平底鍋免放油中小火煎至培根焦香，或氣炸鍋 180 度烤 8 分鐘，撒上黑胡椒即可。" },
+      { title: "瓜仔肉燥（電鍋版）", ingredients: ["絞肉", "蒜頭"], tags: ["電鍋/氣炸鍋", "下飯神器"], steps: "1. 絞肉加入蒜末、醬油、米酒、少許糖與白胡椒粉拌勻（若有脆瓜可切碎加入並倒點瓜仔汁）。\n2. 放入電鍋，外鍋加 1 杯水蒸熟即可拌飯。" },
+      { title: "蒜香高麗菜", ingredients: ["高麗菜", "蒜頭", "紅蘿蔔"], tags: ["15分鐘快手", "清爽低卡"], steps: "1. 高麗菜手撕或切片，紅蘿蔔切絲，蒜頭拍扁。\n2. 熱油爆香蒜頭與紅蘿蔔，大火下高麗菜翻炒，沿鍋邊嗆一點水，加鹽調味炒熟即可。" },
+      { title: "紅燒豆腐", ingredients: ["板豆腐", "青蔥", "蒜頭", "辣椒"], tags: ["15分鐘快手", "下飯神器"], steps: "1. 板豆腐切厚片，下鍋兩面煎至金黃。\n2. 放入蒜末、辣椒爆香，加入醬油、蠔油、少許糖與半碗水小火燒至入味，起鍋前撒蔥花。" },
+      { title: "馬鈴薯燉肉", ingredients: ["豬五花", "馬鈴薯", "紅蘿蔔", "洋蔥"], tags: ["電鍋/氣炸鍋", "下飯神器"], steps: "1. 蔬菜切滾刀塊，豬五花切小片。\n2. 鍋中炒香洋蔥與豬肉，加入馬鈴薯、紅蘿蔔略炒。\n3. 倒入醬油、味醂、米酒與蓋過食材的水，放入電鍋外鍋 1.5 杯水燉煮。" },
+      { title: "滑蛋蝦仁", ingredients: ["蝦仁", "雞蛋", "青蔥"], tags: ["15分鐘快手", "清爽低卡"], steps: "1. 蝦仁開背去腸泥，用米酒與白胡椒抓醃；雞蛋加少許太白粉水打散。\n2. 蝦仁炒熟後倒入蛋液，轉小火用鍋鏟輕推至蛋液半凝固即關火，撒上蔥花。" },
+      { title: "三杯杏鮑菇", ingredients: ["杏鮑菇", "薑", "蒜頭", "辣椒"], tags: ["下飯神器"], steps: "1. 杏鮑菇切滾刀塊乾煸至出水微焦。\n2. 轉小火下麻油煸香薑片、蒜頭與辣椒，加入醬油膏、米酒、糖翻炒收汁即可。" },
+      { title: "清蒸檸檬鯛魚", ingredients: ["鯛魚片", "薑", "青蔥", "蒜頭"], tags: ["電鍋/氣炸鍋", "清爽低卡"], steps: "1. 鯛魚片鋪上薑絲、蒜末，淋上米酒與少許魚露（或醬油）。\n2. 電鍋外鍋半杯水蒸熟，起鍋放上蔥絲並擠點檸檬汁即可。" },
+      { title: "鮪魚玉米蛋餅/炒蛋", ingredients: ["鮪魚罐頭", "雞蛋", "青蔥"], tags: ["15分鐘快手", "清爽低卡"], steps: "1. 鮪魚罐頭瀝掉多餘油水，與打散的雞蛋、蔥花混合均勻。\n2. 熱鍋下油倒入蛋液，煎至兩面金黃即可起鍋。" },
+      { title: "豆干炒肉絲", ingredients: ["豆干", "豬肉絲", "青蔥", "蒜頭", "辣椒"], tags: ["15分鐘快手", "下飯神器"], steps: "1. 豆干切細條，肉絲先醃過。\n2. 爆香蒜頭、辣椒與蔥白，先炒肉絲再下豆干，加入醬油、糖與少許水大火快炒，最後下蔥綠。" }
+    ];
+
+    var selectedIngredients = new Set(["蒜頭", "青蔥"]);
+    var selectedFilters = new Set();
+
+    function initUI() {
+      renderTagCategory("cat-meat", INGREDIENTS_DATA.meat);
+      renderTagCategory("cat-egg", INGREDIENTS_DATA.egg);
+      renderTagCategory("cat-veg", INGREDIENTS_DATA.veg);
+      renderTagCategory("cat-spice", INGREDIENTS_DATA.spice);
+      renderRecipes();
+      initLiff();
+    }
+
+    function renderTagCategory(containerId, items) {
+      var container = document.getElementById(containerId);
+      container.innerHTML = "";
+      items.forEach(function(item) {
+        var tag = document.createElement("div");
+        tag.className = "tag" + (selectedIngredients.has(item) ? " active" : "");
+        tag.textContent = item;
+        tag.onclick = function() { toggleIngredient(item, tag); };
+        container.appendChild(tag);
+      });
+    }
+
+    function toggleIngredient(item, el) {
+      if (selectedIngredients.has(item)) {
+        selectedIngredients.delete(item);
+        el.classList.remove("active");
+      } else {
+        selectedIngredients.add(item);
+        el.classList.add("active");
+      }
+      renderRecipes();
+    }
+
+    function addCustomIngredient() {
+      var input = document.getElementById("custom-ing-input");
+      var val = input.value.trim();
+      if (!val) return;
+      selectedIngredients.add(val);
+      input.value = "";
+      var customContainer = document.getElementById("cat-custom");
+      var exists = Array.from(customContainer.children).some(function(el) { return el.textContent === val; });
+      if (!exists) {
+        var tag = document.createElement("div");
+        tag.className = "tag active";
+        tag.textContent = val;
+        tag.onclick = function() { toggleIngredient(val, tag); };
+        customContainer.appendChild(tag);
+      }
+      renderRecipes();
+    }
+
+    function toggleFilter(el) {
+      var tag = el.getAttribute("data-tag");
+      if (selectedFilters.has(tag)) {
+        selectedFilters.delete(tag);
+        el.classList.remove("active");
+      } else {
+        selectedFilters.add(tag);
+        el.classList.add("active");
+      }
+      renderRecipes();
+    }
+
+    function renderRecipes() {
+      var resultsContainer = document.getElementById("recipe-results");
+      resultsContainer.innerHTML = "";
+
+      if (selectedIngredients.size === 0) {
+        var emptyDiv = document.createElement("div");
+        emptyDiv.className = "empty-state";
+        emptyDiv.textContent = "請至少點選 1 項冰箱食材 👆";
+        resultsContainer.appendChild(emptyDiv);
+        return;
+      }
+
+      var filtered = RECIPES_DB.filter(function(recipe) {
+        if (selectedFilters.size === 0) return true;
+        return Array.from(selectedFilters).every(function(f) { return recipe.tags.indexOf(f) !== -1; });
+      });
+
+      var scored = filtered.map(function(recipe) {
+        var have = recipe.ingredients.filter(function(i) { return selectedIngredients.has(i); });
+        var miss = recipe.ingredients.filter(function(i) { return !selectedIngredients.has(i); });
+        return { title: recipe.title, ingredients: recipe.ingredients, tags: recipe.tags, steps: recipe.steps, have: have, miss: miss, ratio: have.length / recipe.ingredients.length };
+      }).filter(function(r) { return r.have.length > 0; });
+
+      scored.sort(function(a, b) {
+        if (b.ratio !== a.ratio) return b.ratio - a.ratio;
+        return a.miss.length - b.miss.length;
+      });
+
+      if (scored.length === 0) {
+        var noMatchDiv = document.createElement("div");
+        noMatchDiv.className = "empty-state";
+        noMatchDiv.textContent = "找不到符合條件的食譜，試試看放寬料理偏好或增加食材！";
+        resultsContainer.appendChild(noMatchDiv);
+        return;
+      }
+
+      scored.forEach(function(r, index) {
+        var card = document.createElement("div");
+        card.className = "card recipe-card";
+
+        var header = document.createElement("div");
+        header.className = "recipe-header";
+
+        var title = document.createElement("h3");
+        title.className = "recipe-title";
+        title.textContent = r.title;
+
+        var badge = document.createElement("span");
+        var isPerfect = r.miss.length === 0;
+        badge.className = "match-badge " + (isPerfect ? "match-perfect" : "match-partial");
+        badge.textContent = isPerfect ? "✨ 食材齊全" : "缺 " + r.miss.length + " 樣";
+
+        header.appendChild(title);
+        header.appendChild(badge);
+        card.appendChild(header);
+
+        var tagsDiv = document.createElement("div");
+        tagsDiv.className = "recipe-tags";
+        tagsDiv.textContent = r.tags.map(function(t) { return "#" + t; }).join(" ");
+        card.appendChild(tagsDiv);
+
+        var ingDiv = document.createElement("div");
+        ingDiv.className = "ingredients-list";
+        ingDiv.appendChild(document.createTextNode("所需食材："));
+
+        r.ingredients.forEach(function(ing, iIdx) {
+          var span = document.createElement("span");
+          if (selectedIngredients.has(ing)) {
+            span.className = "ing-have";
+            span.textContent = "✔" + ing;
+          } else {
+            span.className = "ing-miss";
+            span.textContent = "✘" + ing;
+          }
+          ingDiv.appendChild(span);
+          if (iIdx < r.ingredients.length - 1) {
+            ingDiv.appendChild(document.createTextNode("、"));
+          }
+        });
+        card.appendChild(ingDiv);
+
+        var stepsDiv = document.createElement("div");
+        stepsDiv.className = "steps";
+        r.steps.split("\n").forEach(function(line, lIdx) {
+          stepsDiv.appendChild(document.createTextNode(line));
+          if (lIdx < r.steps.split("\n").length - 1) {
+            stepsDiv.appendChild(document.createElement("br"));
+          }
+        });
+        card.appendChild(stepsDiv);
+
+        var shareBtn = document.createElement("button");
+        shareBtn.className = "share-btn";
+        shareBtn.textContent = "📤 傳送食譜給家人";
+        shareBtn.onclick = function() { shareRecipe(index); };
+        card.appendChild(shareBtn);
+
+        resultsContainer.appendChild(card);
+      });
+
+      window.currentDisplayedRecipes = scored;
+    }
+
+    async function initLiff() {
+      try {
+        await liff.init({ liffId: "2013463163-U9ETdLqP" });
+      } catch (err) {
+        console.warn("LIFF 初始化失敗（若在一般瀏覽器開啟屬正常現象）:", err);
+      }
+    }
+
+    async function shareRecipe(index) {
+      var recipe = window.currentDisplayedRecipes[index];
+      var missText = recipe.miss.length > 0 ? "\n🛒 還需要買：" + recipe.miss.join("、") : "\n✨ 冰箱食材剛剛好全部齊全！";
+      var shareText = "🐻 今晚來煮【" + recipe.title + "】吧！\n\n📋 食材：" + recipe.ingredients.join("、") + missText + "\n\n📝 做法：\n" + recipe.steps;
+
+      if (typeof liff !== "undefined" && liff.isInClient() && liff.isApiAvailable("shareTargetPicker")) {
+        try {
+          await liff.shareTargetPicker([{ type: "text", text: shareText }]);
+        } catch (err) {
+          alert("分享取消或發生錯誤");
+        }
+      } else {
+        navigator.clipboard.writeText(shareText);
+        alert("已將食譜複製到剪貼簿！（在 LINE 內開啟即可直接選擇好友傳送）");
+      }
+    }
+
+    initUI();
+  </script>
+</body>
+</html>
